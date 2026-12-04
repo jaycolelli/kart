@@ -5,7 +5,10 @@ var CAT = window.KART_CATALOG, MK = window.KART_MARKS, U = window.KART_UTIL;
 var $ = function (id) { return document.getElementById(id); };
 var qs = new URLSearchParams(location.search);
 var RM = window.matchMedia('(prefers-reduced-motion: reduce)');
-var TOUCH = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+/* Don't treat desktop Chrome as a phone: 'ontouchstart' in window is true on many laptops. */
+var TOUCH = (function () {
+  try { return window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(pointer: fine)').matches; } catch (e) { return false; }
+})();
 document.body.classList.toggle('is-touch', TOUCH);
 var ERR = {
   NO_ROOM: "We can't find that room. Check the code on the host's screen.",
@@ -20,7 +23,14 @@ function show(id) {
   screens.forEach(function (s) { $(s).hidden = s !== id; });
   $('race').hidden = id !== 'race'; $('app').hidden = id === 'race';
   document.body.classList.toggle('in-race', id === 'race');
-  var h = id !== 'race' && $(id).querySelector('h1'); if (h) { h.setAttribute('tabindex', '-1'); try { h.focus({ preventScroll: true }); } catch (_) {} }
+  if (id === 'race') {
+    // Pull focus out of the now-hidden lobby/name fields. A hidden focused
+    // control can swallow keydown, so keys appeared to work only after a click.
+    try { $('race').focus({ preventScroll: true }); } catch (_) {}
+  } else {
+    var h = $(id) && $(id).querySelector('h1');
+    if (h) { h.setAttribute('tabindex', '-1'); try { h.focus({ preventScroll: true }); } catch (_) {} }
+  }
 }
 net.on('status', function (s) { $('conn').textContent = s.up ? '' : 'Reconnecting…'; $('conn').classList.toggle('on', !s.up); });
 
@@ -153,6 +163,7 @@ function startRace(startedAt, late) {
   });
   st.race = race; race.setRoster(st.players); race.renderItem();
   race.resize();
+  try { $('race').focus({ preventScroll: true }); } catch (_) {}
   var local = net.toLocal(startedAt);
   race.run(local);
   countdown(local);
@@ -197,14 +208,32 @@ $('ended-join').addEventListener('click', function () { $('code-err').textConten
 
 
 /* ---------- controls ---------- */
-var KEYS = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right', ArrowDown: 'brake', s: 'brake', S: 'brake' };
+var KEYS = {
+  ArrowLeft: 'left', a: 'left', A: 'left', KeyA: 'left',
+  ArrowRight: 'right', d: 'right', D: 'right', KeyD: 'right',
+  ArrowDown: 'brake', s: 'brake', S: 'brake', KeyS: 'brake',
+  ArrowUp: 'accel', w: 'accel', W: 'accel', KeyW: 'accel'
+};
+function keyAction(e) { return KEYS[e.key] || KEYS[e.code]; }
+function typingInField(el) {
+  if (!el || el === document.body || el === document.documentElement) return false;
+  if (el.closest && el.closest('#race')) return false;
+  var tag = (el.tagName || '').toUpperCase();
+  return (tag === 'INPUT' || tag === 'TEXTAREA' || el.isContentEditable) && el.offsetParent !== null;
+}
 window.addEventListener('keydown', function (e) {
   if (!st.race) return;
-  if (KEYS[e.key]) { st.race.input[KEYS[e.key]] = true; e.preventDefault(); }
-  else if (e.key === ' ' || e.key === 'x' || e.key === 'X') { st.race.useItem(); e.preventDefault(); }
-});
-window.addEventListener('keyup', function (e) { if (st.race && KEYS[e.key]) st.race.input[KEYS[e.key]] = false; });
-window.addEventListener('blur', function () { if (st.race) { st.race.input.left = st.race.input.right = st.race.input.brake = false; } });
+  if (typingInField(e.target)) return;
+  var act = keyAction(e);
+  if (act) { st.race.input[act] = true; e.preventDefault(); }
+  else if (e.key === ' ' || e.code === 'Space' || e.key === 'x' || e.key === 'X' || e.code === 'KeyX') { st.race.useItem(); e.preventDefault(); }
+}, true);
+window.addEventListener('keyup', function (e) {
+  if (!st.race) return;
+  var act = keyAction(e);
+  if (act) st.race.input[act] = false;
+}, true);
+window.addEventListener('blur', function () { if (st.race) { st.race.input.left = st.race.input.right = st.race.input.brake = st.race.input.accel = false; } });
 function hold(el, k) {
   function on(e) { e.preventDefault(); if (st.race) st.race.input[k] = true; el.classList.add('on'); try { el.setPointerCapture(e.pointerId); } catch (_) {} }
   function off() { if (st.race) st.race.input[k] = false; el.classList.remove('on'); }

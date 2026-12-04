@@ -73,7 +73,7 @@ body.is-touch .k-kb{display:none}
 /* ---------- race ---------- */
 body.in-race{overflow:hidden;overscroll-behavior:none;touch-action:none}
 body.in-race .k-top{display:none}
-.k-race{position:fixed;inset:0;background:#fff;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.k-race{position:fixed;inset:0;background:#fff;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;outline:none}
 .k-race canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .k-hud{position:absolute;left:0;right:0;top:0;padding:max(10px,env(safe-area-inset-top)) 14px 0;display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"place zone time" "prog prog prog" "chips chips chips";gap:6px 12px;pointer-events:none}
 .k-place{grid-area:place;background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px 12px;display:flex;align-items:baseline;gap:6px}
@@ -94,7 +94,7 @@ body.in-race .k-top{display:none}
 .k-zticks i{position:absolute;top:2px;width:2px;height:12px;background:#b7c2d0}
 .k-chips{grid-area:chips;justify-self:center;font-size:14px;font-weight:600;color:var(--navy);background:rgba(255,255,255,.88);border-radius:8px;padding:0 10px;min-height:0}
 .k-chips:empty{display:none}
-.k-toast{position:absolute;left:50%;top:30%;transform:translate(-50%,0);background:#fff;border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:10px;padding:10px 16px;max-width:min(560px,90vw);opacity:0;transition:opacity .2s;pointer-events:none}
+.k-toast{position:absolute;left:50%;top:20%;transform:translate(-50%,0);background:#fff;border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:10px;padding:10px 16px;max-width:min(560px,90vw);opacity:0;transition:opacity .2s;pointer-events:none}
 .k-toast.on{opacity:1}
 .k-toast.hazard{border-left-color:var(--warm)}
 .k-toast b{display:block;font-size:18px}
@@ -157,7 +157,7 @@ body.is-touch .k-item b{font-size:14px}
 }
 @media (orientation:landscape) and (max-height:500px){
   .k-zone span{display:none}
-  .k-toast{top:24%}
+  .k-toast{top:max(96px, 16%)}
 }
 @media (prefers-reduced-motion:reduce){
   .k-toast{transition:none}

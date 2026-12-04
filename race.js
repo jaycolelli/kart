@@ -64,7 +64,7 @@ function Race(canvas, hud, opts) {
   this.rm = !!opts.reducedMotion; this.auto = !!opts.autopilot;
   this.me = opts.me; this.kart = CAT.kart(opts.me.kart);
   this.T = buildTrack();
-  this.maxSpeed = SEG * 46.8 * this.kart.max;
+  this.maxSpeed = SEG * 41.6 * this.kart.max;
   this.pos = 0; this.x = 0; this.speed = 0; this.lastSeg = 0; this.steer = 0;
   this.input = { left: false, right: false, brake: false, tilt: null };
   this.fx = {}; this.immune = {}; this.item = null; this.rolling = 0;
