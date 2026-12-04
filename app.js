@@ -255,7 +255,7 @@ function onKeyDown(e) {
   if (e.isComposing) return;
   if (e.__kart) return; e.__kart = true;
   var act = keyAction(e), handled = false;
-  if (TOUCH && (act || isItemKey(e))) { TOUCH = false; document.body.classList.remove('is-touch'); hintEl.textContent = 'Use \u2190 \u2192 or A/D to steer \u00b7 \u2193/S brake \u00b7 Space item'; }
+  if (TOUCH && st.race && !typingInField(e.target) && !e.repeat && (act || isItemKey(e))) { TOUCH = false; document.body.classList.remove('is-touch'); hintEl.textContent = 'Use \u2190 \u2192 or A/D to steer \u00b7 \u2193/S brake \u00b7 Space item'; }
   if (st.race && !typingInField(e.target)) {
     if (act) { st.race.input[act] = true; handled = true; e.preventDefault(); if (!e.repeat) flashHint(); }
     else if (isItemKey(e)) { if (!e.repeat) st.race.useItem(); handled = true; e.preventDefault(); }
