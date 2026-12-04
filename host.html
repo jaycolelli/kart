@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' ws: wss:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Akamai Kart · Host</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a1f44'/%3E%3Cpath d='M9 21c3-9 10-12 15-10M10 25c4-6 9-8 14-7' stroke='%230099cc' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="kart.css">
+</head>
+<body class="k-body k-admin">
+<header class="k-top">
+  <div class="k-brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 21c3-9 10-12 16-10M8 26c4-6 9-8 15-7" /></svg><span>Akamai Kart</span><em>Host</em></div>
+  <div class="k-conn" id="conn" role="status" aria-live="polite"></div>
+</header>
+<main class="k-main">
+  <section class="k-card" id="a-new" aria-labelledby="h-new">
+    <p class="k-eyebrow">Host view</p>
+    <h1 id="h-new">Create a race room</h1>
+    <p class="k-lead">You get a four-letter code and a QR code. Racers join from their laptop or phone, then you start the race.</p>
+    <div class="k-keybox" id="a-keybox" hidden>
+      <label class="k-eyebrow" for="a-key">Host key</label>
+      <input class="k-keyin" id="a-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste the host key once">
+      <p class="k-hint">Saved in this browser only. Racers do not need it.</p>
+    </div>
+    <button class="k-btn" id="create" type="button">Create room</button>
+    <p class="k-err" id="a-err" role="alert"></p>
+  </section>
+
+  <section class="k-admin-grid" id="a-room" hidden>
+    <div class="k-card k-join">
+      <p class="k-eyebrow">Join at</p>
+      <p class="k-url" id="a-url"></p>
+      <div class="k-qr" id="a-qr" role="img" aria-label="QR code for the join link"></div>
+      <p class="k-eyebrow">Room code</p>
+      <p class="k-bigcode" id="a-code"></p>
+    </div>
+    <div class="k-card k-wide">
+      <div class="k-head"><h1 id="a-title">Lobby</h1><span class="k-pill" id="a-status">Waiting</span></div>
+      <p class="k-lead" id="a-count" aria-live="polite">No racers yet.</p>
+      <ul class="k-lobby" id="a-lobby"></ul>
+      <ol class="k-standings" id="a-stand" hidden></ol>
+      <ol class="k-results" id="a-results" hidden></ol>
+      <div class="k-row k-actions">
+        <button class="k-btn" id="start" type="button" disabled>Start the race</button>
+        <button class="k-btn ghost" id="end" type="button" hidden>End race now</button>
+        <button class="k-btn" id="again" type="button" hidden>Race again</button>
+        <button class="k-btn ghost" id="newroom" type="button">New room</button>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="config.js"></script>
+<script src="catalog.js"></script>
+<script src="marks.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="net.js"></script>
+<script src="race.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

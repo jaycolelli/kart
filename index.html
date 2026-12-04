@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' ws: wss:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffffff">
+<title>Akamai Kart · Join the race</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a1f44'/%3E%3Cpath d='M9 21c3-9 10-12 15-10M10 25c4-6 9-8 14-7' stroke='%230099cc' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="kart.css">
+</head>
+<body class="k-body">
+<header class="k-top">
+  <div class="k-brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 21c3-9 10-12 16-10M8 26c4-6 9-8 15-7" /></svg><span>Akamai Kart</span></div>
+  <div class="k-conn" id="conn" role="status" aria-live="polite"></div>
+</header>
+
+<main id="app" class="k-main">
+  <!-- 1. room code -->
+  <section class="k-card" id="s-code" aria-labelledby="h-code">
+    <p class="k-eyebrow">Step 1 of 3</p>
+    <h1 id="h-code">Enter the room code</h1>
+    <p class="k-lead">Find the four-letter code on the host's screen.</p>
+    <form id="f-code" class="k-form" autocomplete="off" novalidate>
+      <label class="k-sr" for="code">Room code</label>
+      <input id="code" class="k-code" name="code" inputmode="text" autocapitalize="characters" spellcheck="false" maxlength="4" placeholder="ABCD" pattern="[A-Za-z]{4}" required>
+      <p class="k-err" id="code-err" role="alert"></p>
+      <button class="k-btn" type="submit">Next</button>
+    </form>
+  </section>
+
+  <!-- 2. racer, kart, name -->
+  <section class="k-card k-wide" id="s-pick" hidden aria-labelledby="h-pick">
+    <p class="k-eyebrow">Step 2 of 3 · Room <b id="pick-code"></b></p>
+    <h1 id="h-pick">Choose your racer and kart</h1>
+    <form id="f-pick" class="k-form" autocomplete="off" novalidate>
+      <fieldset class="k-pick">
+        <legend>Racer</legend>
+        <div class="k-grid" id="racers"></div>
+      </fieldset>
+      <fieldset class="k-pick">
+        <legend>Kart</legend>
+        <div class="k-grid" id="karts"></div>
+      </fieldset>
+      <label class="k-label" for="name">Your name</label>
+      <input id="name" class="k-input" name="name" maxlength="16" placeholder="First name or a handle" required>
+      <p class="k-err" id="pick-err" role="alert"></p>
+      <div class="k-row"><button class="k-btn ghost" type="button" id="back">Back</button><button class="k-btn" type="submit">Join the race</button></div>
+    </form>
+  </section>
+
+  <!-- 3. lobby -->
+  <section class="k-card k-wide" id="s-lobby" hidden aria-labelledby="h-lobby">
+    <p class="k-eyebrow">Step 3 of 3 · Room <b id="lobby-code"></b></p>
+    <h1 id="h-lobby">You're in. Waiting for the host to start.</h1>
+    <p class="k-lead" id="lobby-count" aria-live="polite"></p>
+    <ul class="k-lobby" id="lobby"></ul>
+    <div class="k-how">
+      <h2>How to drive</h2>
+      <ul>
+        <li><b>Your kart drives itself forward.</b> You steer.</li>
+        <li class="k-kb">Keyboard: <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> to steer, <kbd>↓</kbd> to brake, <kbd>Space</kbd> to use an item.</li>
+        <li class="k-tp">Phone: hold the left and right sides of the screen to steer, tap <b>Use</b> for your item. Landscape is roomier.</li>
+        <li><span class="k-swatch pad"></span> Blue pads are Akamai products helping you. <span class="k-swatch hz"></span> Orange things are threats trying to take you out.</li>
+      </ul>
+      <label class="k-check k-tp" id="tilt-wrap"><input type="checkbox" id="tilt"> Tilt to steer (optional)</label>
+    </div>
+  </section>
+
+  <!-- results -->
+  <section class="k-card k-wide" id="s-results" hidden aria-labelledby="h-results">
+    <p class="k-eyebrow">Room <b id="res-code"></b></p>
+    <h1 id="h-results">Results</h1>
+    <ol class="k-results" id="results"></ol>
+    <p class="k-lead" id="res-note">Thanks for racing. The host may start another round.</p>
+  </section>
+</main>
+
+<!-- race -->
+<div class="k-race" id="race" hidden>
+  <canvas id="cv" aria-label="Race track"></canvas>
+  <div class="k-hud">
+    <div class="k-place"><b id="h-place">1st</b><span id="h-of">of 1</span></div>
+    <div class="k-zone"><b id="h-zone"></b><span id="h-zsub"></span></div>
+    <div class="k-time" id="h-time">0:00.0</div>
+    <div class="k-prog" aria-hidden="true"><div class="k-bar" id="h-bar"><i class="k-me"></i></div><div class="k-dots" id="h-dots"></div><div class="k-zticks" id="h-zticks"></div></div>
+    <div class="k-chips" id="h-chips" aria-live="polite"></div>
+  </div>
+  <div class="k-toast" id="toast" aria-live="polite"><b id="toast-t"></b><span id="toast-l"></span></div>
+  <div class="k-item" id="item"><div><b id="item-name">No item</b><span id="item-sub">Grab a ? box</span></div><button type="button" id="item-btn" class="k-use" disabled>Use</button></div>
+  <div class="k-touch" id="touch" aria-hidden="true"><button type="button" class="k-tl" id="t-left" tabindex="-1">◀</button><button type="button" class="k-tr" id="t-right" tabindex="-1">▶</button></div>
+  <div class="k-count" id="count" aria-live="assertive"></div>
+  <div class="k-done" id="done" hidden><b id="done-t"></b><span id="done-l"></span></div>
+</div>
+
+<script src="config.js"></script>
+<script src="catalog.js"></script>
+<script src="marks.js"></script>
+<script src="net.js"></script>
+<script src="race.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
