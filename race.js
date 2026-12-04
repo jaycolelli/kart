@@ -135,8 +135,9 @@ Race.prototype.update = function (dt, t) {
   if (this.input.tilt !== null) steer = clamp(this.input.tilt, -1, 1);
   if (this.input.left) steer -= 1; if (this.input.right) steer += 1;
   steer = clamp(steer, -1, 1);
+  // Guide pull only steers when the player isn't: a held steer key keeps full authority.
   var guided = this.auto || this.has('guide') || this.finished;
-  if (guided) { var bx = this.bestX(); var g = clamp((bx - this.x) * 3, -1, 1); steer = (this.auto || this.finished) ? g : clamp(steer * 0.5 + g * 0.7, -1, 1); }
+  if (guided) { var bx = this.bestX(); var g = clamp((bx - this.x) * 3, -1, 1); steer = (this.auto || this.finished) ? g : ((this.input.left || this.input.right) ? steer : clamp(g * 0.7, -1, 1)); }
   if (this.has('invert')) steer = -steer;
   if (this.has('jack')) steer = this.jackDir * 0.9;
   // skimmer hook: shake it off with quick left-right

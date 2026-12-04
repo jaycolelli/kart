@@ -6,8 +6,14 @@ var $ = function (id) { return document.getElementById(id); };
 var qs = new URLSearchParams(location.search);
 var RM = window.matchMedia('(prefers-reduced-motion: reduce)');
 /* Don't treat desktop Chrome as a phone: 'ontouchstart' in window is true on many laptops. */
+/* Touch-only = a coarse pointer and NO fine pointer / hover anywhere. A Windows touchscreen laptop
+   also has a trackpad (any-pointer: fine), so it keeps the keyboard layout. */
 var TOUCH = (function () {
-  try { return window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(pointer: fine)').matches; } catch (e) { return false; }
+  try {
+    var mm = function (q) { return window.matchMedia(q).matches; };
+    if (mm('(any-pointer: fine)') || mm('(any-hover: hover)')) return false;
+    return mm('(pointer: coarse)') || mm('(any-pointer: coarse)');
+  } catch (e) { return false; }
 })();
 document.body.classList.toggle('is-touch', TOUCH);
 var ERR = {
@@ -26,6 +32,7 @@ function show(id) {
   if (id === 'race') {
     // Pull focus out of the now-hidden lobby/name fields. A hidden focused
     // control can swallow keydown, so keys appeared to work only after a click.
+    var ae = document.activeElement; if (ae && ae !== document.body && ae.blur) { try { ae.blur(); } catch (_) {} }
     try { $('race').focus({ preventScroll: true }); } catch (_) {}
   } else {
     var h = $(id) && $(id).querySelector('h1');
@@ -163,7 +170,8 @@ function startRace(startedAt, late) {
   });
   st.race = race; race.setRoster(st.players); race.renderItem();
   race.resize();
-  try { $('race').focus({ preventScroll: true }); } catch (_) {}
+  if (!hintEl.parentNode) $('race').appendChild(hintEl);
+  releaseFocus(); if (!TOUCH) { hintEl.classList.add('on'); clearTimeout(hintTimer); hintTimer = setTimeout(function () { hintEl.classList.remove('on'); }, 4000); }
   var local = net.toLocal(startedAt);
   race.run(local);
   countdown(local);
@@ -214,30 +222,63 @@ var KEYS = {
   ArrowDown: 'brake', s: 'brake', S: 'brake', KeyS: 'brake',
   ArrowUp: 'accel', w: 'accel', W: 'accel', KeyW: 'accel'
 };
-function keyAction(e) { return KEYS[e.key] || KEYS[e.code]; }
+var KEYCODES = { 37: 'left', 65: 'left', 39: 'right', 68: 'right', 40: 'brake', 83: 'brake', 38: 'accel', 87: 'accel' };
+function keyAction(e) { return KEYS[e.key] || KEYS[e.code] || KEYCODES[e.keyCode || e.which]; }
+function isItemKey(e) { var k = e.keyCode || e.which; return e.key === ' ' || e.key === 'Spacebar' || e.code === 'Space' || e.key === 'x' || e.key === 'X' || e.code === 'KeyX' || k === 32 || k === 88; }
 function typingInField(el) {
   if (!el || el === document.body || el === document.documentElement) return false;
   if (el.closest && el.closest('#race')) return false;
   var tag = (el.tagName || '').toUpperCase();
   return (tag === 'INPUT' || tag === 'TEXTAREA' || el.isContentEditable) && el.offsetParent !== null;
 }
-window.addEventListener('keydown', function (e) {
-  if (!st.race) return;
-  if (typingInField(e.target)) return;
+/* On-screen hint + ?debug=keys overlay */
+var DEBUG_KEYS = qs.get('debug') === 'keys';
+var hintEl = document.createElement('div'); hintEl.className = 'k-keyhint'; hintEl.id = 'keyhint';
+hintEl.textContent = TOUCH ? '' : 'Use \u2190 \u2192 or A/D to steer \u00b7 \u2193/S brake \u00b7 Space item';
+var dbgEl = null;
+if (DEBUG_KEYS) { dbgEl = document.createElement('pre'); dbgEl.className = 'k-keydbg'; dbgEl.id = 'keydbg'; dbgEl.textContent = 'debug=keys: press a key'; document.body.appendChild(dbgEl); }
+function focusName(el) { if (!el) return 'none'; var n = (el.tagName || '?').toLowerCase(); if (el.id) n += '#' + el.id; return n; }
+function debugKey(e, act, handled) {
+  if (!dbgEl) return;
+  dbgEl.textContent = e.type + ' key=' + JSON.stringify(e.key) + ' code=' + JSON.stringify(e.code) + ' keyCode=' + (e.keyCode || e.which) +
+    ' repeat=' + !!e.repeat + '\naction=' + (act || '-') + ' handled=' + handled + ' race=' + !!st.race +
+    '\ntarget=' + focusName(e.target) + ' active=' + focusName(document.activeElement) + ' docFocus=' + document.hasFocus() + '\nUA=' + navigator.userAgent;
+}
+var hintTimer = 0;
+function flashHint() { if (TOUCH || !st.race) return; hintEl.classList.add('on'); clearTimeout(hintTimer); hintTimer = setTimeout(function () { hintEl.classList.remove('on'); }, 1400); }
+function releaseFocus() {
+  var a = document.activeElement;
+  if (a && a !== document.body && !(a.closest && a.closest('#race')) && a.blur) { try { a.blur(); } catch (_) {} }
+  try { $('race').focus({ preventScroll: true }); } catch (_) {}
+}
+function onKeyDown(e) {
+  if (e.isComposing) return;
+  if (e.__kart) return; e.__kart = true;
+  var act = keyAction(e), handled = false;
+  if (TOUCH && (act || isItemKey(e))) { TOUCH = false; document.body.classList.remove('is-touch'); hintEl.textContent = 'Use \u2190 \u2192 or A/D to steer \u00b7 \u2193/S brake \u00b7 Space item'; }
+  if (st.race && !typingInField(e.target)) {
+    if (act) { st.race.input[act] = true; handled = true; e.preventDefault(); if (!e.repeat) flashHint(); }
+    else if (isItemKey(e)) { if (!e.repeat) st.race.useItem(); handled = true; e.preventDefault(); }
+  }
+  debugKey(e, act, handled);
+}
+function onKeyUp(e) {
+  if (e.__kart) return; e.__kart = true;
   var act = keyAction(e);
-  if (act) { st.race.input[act] = true; e.preventDefault(); }
-  else if (e.key === ' ' || e.code === 'Space' || e.key === 'x' || e.key === 'X' || e.code === 'KeyX') { st.race.useItem(); e.preventDefault(); }
-}, true);
-window.addEventListener('keyup', function (e) {
-  if (!st.race) return;
-  var act = keyAction(e);
-  if (act) st.race.input[act] = false;
-}, true);
-window.addEventListener('blur', function () { if (st.race) { st.race.input.left = st.race.input.right = st.race.input.brake = st.race.input.accel = false; } });
+  if (st.race && act) st.race.input[act] = false;
+  debugKey(e, act, !!(st.race && act));
+}
+// Capture on window, with document/bubble fallbacks in case a capture listener is skipped.
+window.addEventListener('keydown', onKeyDown, true); document.addEventListener('keydown', onKeyDown, false);
+window.addEventListener('keyup', onKeyUp, true); document.addEventListener('keyup', onKeyUp, false);
+function clearInput() { if (st.race) { st.race.input.left = st.race.input.right = st.race.input.brake = st.race.input.accel = false; } }
+window.addEventListener('blur', clearInput);
+window.addEventListener('focus', function () { clearInput(); if (st.race) releaseFocus(); });
+document.addEventListener('visibilitychange', function () { if (document.hidden) clearInput(); else if (st.race) releaseFocus(); });
 function hold(el, k) {
   function on(e) { e.preventDefault(); if (st.race) st.race.input[k] = true; el.classList.add('on'); try { el.setPointerCapture(e.pointerId); } catch (_) {} }
   function off() { if (st.race) st.race.input[k] = false; el.classList.remove('on'); }
-  el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('lostpointercapture', off);
+  el.addEventListener('pointerdown', on); el.addEventListener('mousedown', function (e) { e.preventDefault(); }); el.addEventListener('focus', function () { try { el.blur(); $('race').focus({ preventScroll: true }); } catch (_) {} }); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('lostpointercapture', off);
   el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 }
 hold($('t-left'), 'left'); hold($('t-right'), 'right');
