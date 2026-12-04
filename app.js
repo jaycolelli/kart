@@ -10,12 +10,12 @@ document.body.classList.toggle('is-touch', TOUCH);
 var ERR = {
   NO_ROOM: "We can't find that room. Check the code on the host's screen.",
   STARTED: 'This race has already started. Ask the host to start another round.',
-  FULL: 'This room is full.', BAD_NAME: 'Please enter a name.', BAD_PICK: 'Pick a racer and a kart.',
-  SERVER_FULL: 'The server is busy. Try again in a moment.', ALREADY_IN_ROOM: 'Reload the page to join a different room.'
+  FULL: 'This room is full (20 racers).', BAD_NAME: 'Please enter a name.', BAD_PICK: 'Pick a racer and a kart.',
+  SERVER_FULL: 'All 10 tracks are busy, try again in a few minutes.', ALREADY_IN_ROOM: 'Reload the page to join a different room.'
 };
 var st = { code: '', racer: null, kart: null, name: '', id: null, token: null, players: [], status: 'lobby', race: null, joined: false };
 var net = new window.KartNet();
-var screens = ['s-code', 's-pick', 's-lobby', 's-results'];
+var screens = ['s-code', 's-pick', 's-lobby', 's-results', 's-ended'];
 function show(id) {
   screens.forEach(function (s) { $(s).hidden = s !== id; });
   $('race').hidden = id !== 'race'; $('app').hidden = id === 'race';
@@ -66,7 +66,7 @@ $('f-pick').addEventListener('submit', function (e) {
   net.send({ t: 'join', code: st.code, name: name, racer: st.racer, kart: st.kart });
 });
 net.on('error', function (m) {
-  var msg = ERR[m.code];
+  var msg = m.msg || ERR[m.code];
   if (m.code === 'FINISH_REJECTED') return;
   if (!$('s-pick').hidden) $('pick-err').textContent = msg || 'Something went wrong.';
   else if (!$('s-code').hidden) $('code-err').textContent = msg || 'Something went wrong.';
@@ -140,7 +140,7 @@ function startRace(startedAt, late) {
   show('race'); $('done').hidden = true;
   var race = new window.KartRace($('cv'), hud, {
     me: { id: st.id, name: st.name, racer: st.racer, kart: st.kart },
-    reducedMotion: RM.matches, autopilot: qs.get('autopilot') === '1',
+    reducedMotion: RM.matches, autopilot: !!(window.KART_TEST && window.KART_TEST.autopilot),
     send: function (p, x, s, f) { net.send({ t: 'pos', p: +p.toFixed(5), x: +x.toFixed(3), s: Math.round(s), f: f }); },
     onPickup: function (box) { net.send({ t: 'pickup', box: box }); },
     onUse: function (kind, p, x) { net.send({ t: 'use', kind: kind, p: p, x: x }); },
@@ -188,7 +188,13 @@ net.on('results', function (m) {
 });
 net.on('reset', function () { if (st.race) { st.race.stop(); st.race = null; } show('s-lobby'); });
 net.on('kicked', function () { forget(); st.joined = false; if (st.race) { st.race.stop(); st.race = null; } show('s-code'); $('code-err').textContent = 'The host removed you from the room.'; });
-net.on('closed', function () { forget(); st.joined = false; if (st.race) { st.race.stop(); st.race = null; } show('s-code'); $('code-err').textContent = 'The host closed this room.'; });
+net.on('closed', function () {
+  forget(); st.joined = false;
+  if (st.race) { st.race.stop(); st.race = null; }
+  show('s-ended');
+});
+$('ended-join').addEventListener('click', function () { $('code-err').textContent = ''; show('s-code'); $('code').focus(); });
+
 
 /* ---------- controls ---------- */
 var KEYS = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right', ArrowDown: 'brake', s: 'brake', S: 'brake' };

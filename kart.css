@@ -163,8 +163,3 @@ body.is-touch .k-item b{font-size:14px}
   .k-toast{transition:none}
   .k-count.pop{animation:none}
 }
-/* host key box */
-.k-keybox{margin:0 0 14px;max-width:420px}
-.k-keyin{display:block;width:100%;margin:6px 0 4px;padding:12px 14px;font:600 16px var(--font);border:1px solid var(--line);border-radius:10px;color:var(--ink,#0a1f44);background:#fff}
-.k-keyin:focus{outline:2px solid var(--blue);outline-offset:1px}
-.k-hint{font-size:14px;color:var(--muted);margin:0}

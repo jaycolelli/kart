@@ -5,16 +5,6 @@ var CAT = window.KART_CATALOG, MK = window.KART_MARKS, U = window.KART_UTIL;
 var $ = function (id) { return document.getElementById(id); };
 var net = new window.KartNet(), room = null, players = [], status = 'lobby', startedAt = 0;
 var KEY = 'kart.admin';
-// Host key (server HOST_KEY). Entered once in the box below (or opened once as ?key=...), then saved in this browser's
-// localStorage. It is removed from the address bar so it does not show while the host screen is shared.
-var HKEY = 'kart.hostkey', HOSTKEY = '';
-(function () {
-  try {
-    var q = new URLSearchParams(location.search), k = q.get('key');
-    if (k) { localStorage.setItem(HKEY, k); q.delete('key'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); }
-    HOSTKEY = localStorage.getItem(HKEY) || '';
-  } catch (_) {}
-})();
 function joinBase() {
   var cfg = (window.KART_CONFIG && window.KART_CONFIG.joinUrl) || '';
   if (cfg) return cfg;
@@ -25,14 +15,7 @@ net.on('open', function () {
   var saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) {}
   if (saved && saved.code && saved.adminToken) net.send({ t: 'admin', code: saved.code, adminToken: saved.adminToken });
 });
-function showKeybox(on) { $('a-keybox').hidden = !on; }
-showKeybox(!HOSTKEY);
-$('create').addEventListener('click', function () {
-  $('a-err').textContent = '';
-  var typed = ($('a-key').value || '').trim();
-  if (typed) { HOSTKEY = typed; try { localStorage.setItem(HKEY, typed); } catch (_) {} }
-  net.send({ t: 'create', key: HOSTKEY });
-});
+$('create').addEventListener('click', function () { $('a-err').textContent = ''; net.send({ t: 'create' }); });
 $('start').addEventListener('click', function () { net.send({ t: 'start' }); });
 $('end').addEventListener('click', function () { net.send({ t: 'end' }); });
 $('again').addEventListener('click', function () { net.send({ t: 'reset' }); });
@@ -41,10 +24,19 @@ $('newroom').addEventListener('click', function () {
   net.send({ t: 'close' }); try { localStorage.removeItem(KEY); } catch (_) {}
   setTimeout(function () { location.reload(); }, 300);
 });
+$('endgame').addEventListener('click', function () {
+  if (!confirm('End this game for everyone?')) return;
+  net.send({ t: 'close' }); try { localStorage.removeItem(KEY); } catch (_) {}
+});
 net.on('error', function (m) {
   if (m.code === 'NOT_ADMIN') { try { localStorage.removeItem(KEY); } catch (_) {} $('a-new').hidden = false; $('a-room').hidden = true; return; }
-  $('a-err').textContent = m.code === 'NO_PLAYERS' ? 'Nobody has joined yet.' : m.code === 'SERVER_FULL' ? 'The server is busy. Try again.' : m.code === 'HOST_KEY' ? 'That host key was not accepted. Enter it again.' : '';
-  if (m.code === 'HOST_KEY') { HOSTKEY = ''; try { localStorage.removeItem(HKEY); } catch (_) {} $('a-key').value = ''; showKeybox(true); }
+  $('a-err').textContent = m.msg || ({
+    NO_PLAYERS: 'Nobody has joined yet.',
+    SERVER_FULL: 'All 10 tracks are busy, try again in a few minutes.',
+    IP_ROOM_LIMIT: 'You already have two rooms open. Close one, or wait until an idle room expires.',
+    CREATE_RATE: 'Rooms are being created too quickly. Please wait a moment and try again.',
+    FULL: 'This room is full.'
+  })[m.code] || '';
 });
 net.on('closed', function () { try { localStorage.removeItem(KEY); } catch (_) {} $('a-new').hidden = false; $('a-room').hidden = true; });
 net.on('adminOk', function (m) {
